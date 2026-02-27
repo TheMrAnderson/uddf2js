@@ -1,4 +1,4 @@
-const { parseUDDF } = require('../src/uddf');
+const { parseUDDF } = require('../dist/uddf');
 const fs = require('fs');
 const path = require('path');
 
@@ -7,6 +7,42 @@ function loadTestXml(filename) {
 }
 
 describe('parseUDDF', () => {
+	test('throws for empty xml input', async () => {
+		await expect(parseUDDF('')).rejects.toThrow('parseUDDF expected a non-empty XML string.');
+	});
+
+	test('throws for invalid unit', async () => {
+		const xmlData = loadTestXml('sample1.uddf');
+		await expect(parseUDDF(xmlData, 'kelvin')).rejects.toThrow('Invalid unit "kelvin".');
+	});
+
+	test('always returns waypoint as an array for single waypoint dives', async () => {
+		const xmlData = `<?xml version="1.0" encoding="utf-8"?>
+<uddf>
+  <profiledata>
+    <repetitiongroup>
+      <dive>
+        <samples>
+          <waypoint>
+            <divetime>0</divetime>
+            <depth>10</depth>
+          </waypoint>
+        </samples>
+      </dive>
+    </repetitiongroup>
+  </profiledata>
+</uddf>`;
+		const result = await parseUDDF(xmlData);
+		const waypoints = result.data.uddf.profiledata.repetitiongroup[0].dive[0].samples.waypoint;
+		expect(Array.isArray(waypoints)).toBe(true);
+		expect(waypoints.length).toBe(1);
+		expect(waypoints[0].depth).toBe('10');
+	});
+
+	test('throws useful error for malformed xml', async () => {
+		await expect(parseUDDF('<uddf><profiledata>')).rejects.toThrow('Failed to parse UDDF XML:');
+	});
+
 	test('handles subsurface manually entered data', async () => {
 		const xmlData = loadTestXml('subsurface_manual.uddf');
 		const result = await parseUDDF(xmlData, 'imperial');
@@ -28,9 +64,9 @@ describe('parseUDDF', () => {
 		const result = await parseUDDF(xmlData);
 		expect(result.unit).toBe('si');
 		const waypoints = result.data.uddf.profiledata.repetitiongroup[0].dive[0].samples.waypoint;
-		expect(waypoints[0].temperature).toBe(293.15);
-		expect(waypoints[0].tankVolume).toBe(0.012);
-		expect(waypoints[0].depth).toBe(10);
+		expect(waypoints[0].temperature).toBe('293.15');
+		expect(waypoints[0].tankVolume).toBe('0.012');
+		expect(waypoints[0].depth).toBe('10');
 	});
 
 	test('converts to metric units', async () => {

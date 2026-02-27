@@ -7,6 +7,29 @@ function loadTestXml(filename) {
 }
 
 describe('parseUDDF', () => {
+	test('package always returns waypoint as an array for single waypoint dives', async () => {
+		const xmlData = `<?xml version="1.0" encoding="utf-8"?>
+<uddf>
+  <profiledata>
+    <repetitiongroup>
+      <dive>
+        <samples>
+          <waypoint>
+            <divetime>0</divetime>
+            <depth>10</depth>
+          </waypoint>
+        </samples>
+      </dive>
+    </repetitiongroup>
+  </profiledata>
+</uddf>`;
+		const result = await uddf2js.parseUDDF(xmlData);
+		const waypoints = result.data.uddf.profiledata.repetitiongroup[0].dive[0].samples.waypoint;
+		expect(Array.isArray(waypoints)).toBe(true);
+		expect(waypoints.length).toBe(1);
+		expect(waypoints[0].depth).toBe('10');
+	});
+
 	test('package handles subsurface manually entered data', async () => {
 		const xmlData = loadTestXml('subsurface_manual.uddf');
 		const result = await uddf2js.parseUDDF(xmlData, 'imperial');
@@ -28,9 +51,9 @@ describe('parseUDDF', () => {
 		const result = await uddf2js.parseUDDF(xmlData);
 		expect(result.unit).toBe('si');
 		const waypoints = result.data.uddf.profiledata.repetitiongroup[0].dive[0].samples.waypoint;
-		expect(waypoints[0].temperature).toBe(293.15);
-		expect(waypoints[0].tankVolume).toBe(0.012);
-		expect(waypoints[0].depth).toBe(10);
+		expect(waypoints[0].temperature).toBe('293.15');
+		expect(waypoints[0].tankVolume).toBe('0.012');
+		expect(waypoints[0].depth).toBe('10');
 	});
 
 	test('package converts to metric units', async () => {
